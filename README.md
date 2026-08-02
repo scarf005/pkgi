@@ -1,19 +1,35 @@
-# Vite + Deno + Solid + TypeScript
+# pkgi
 
-## Running
+Find package-manager commands for shared libraries and build dependencies.
 
-You need to have Deno v2.0.0 or later installed to run this repo.
+## Run
 
-Start a dev server:
+[Deno v2.0.0 or later required.](https://docs.deno.com/runtime/getting_started/installation/)
 
+```sh
+just cache
+deno task dev
 ```
-$ deno task dev
-```
 
-## Deploy
+Enter package names separated by spaces, commas, or lines. Version constraints
+are ignored, so a CMake prerequisite list such as `cmake >= 3.2.4` works as
+input.
 
-Build production assets:
+The catalog includes Ubuntu, Debian, Fedora, Arch, Alpine, openSUSE, and Gentoo
+commands. Use the gear button to select the distributions shown. Download the
+current result as an SVG table from the result view.
 
-```
-$ deno task build
+## Cache and release
+
+`just cache` queries the [CMake prerequisite source](https://docs.cataclysmbn.org/dev/guides/building/cmake/), validates the catalog, and writes `cache/catalog.json`. The daily [cache workflow](.github/workflows/cache.yml) publishes that file as `package-cache`. The manual [release workflow](.github/workflows/release.yml)
+downloads the newest successful cache artifact and deploys the built site to
+GitHub Pages.
+
+## Checks
+
+```sh
+deno fmt --check
+deno task test
+deno task check
+deno task build
 ```

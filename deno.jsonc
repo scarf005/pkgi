@@ -4,9 +4,12 @@
     "build": "deno run -A --node-modules-dir npm:vite build",
     "preview": "deno run -A --node-modules-dir npm:vite preview",
     "serve": "deno run --allow-net --allow-read jsr:@std/http@1/file-server dist/",
+    "cache": "deno run --allow-net=docs.cataclysmbn.org --allow-read --allow-write scripts/cache.ts",
+    "test": "deno test",
+    "check": "deno check src/main.tsx src/catalog.ts src/export-svg.ts scripts/cache.ts",
   },
   "compilerOptions": {
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "lib": ["ES2022", "DOM", "DOM.Iterable", "deno.ns"],
     "jsx": "react-jsx",
     "jsxImportSource": "solid-js",
   },
@@ -16,6 +19,7 @@
   },
   "imports": {
     "@deno/vite-plugin": "npm:@deno/vite-plugin@^1.0.5",
+    "@valibot/valibot": "jsr:@valibot/valibot@^1.4.2",
     "solid-js": "npm:solid-js@^1.9.10",
     "vite": "npm:vite@^7.2.7",
     "vite-plugin-solid": "npm:vite-plugin-solid@^2.11.10",
