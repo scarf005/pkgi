@@ -17,7 +17,11 @@ when a source fails.
 
 Enter package names separated by spaces, commas, or lines. Exact matches take
 precedence. A single unambiguous typo match is used and shown in the result;
-ambiguous matches do not produce an install command.
+ambiguous matches do not produce an install command
+
+Search input is debounced for 200 ms and stored in `?q=`. Visible distributions
+are stored in `?d=`. Fuzzy candidate ranking runs in a Web Worker with
+[WebAssembly Nucleo matcher](https://www.npmjs.com/package/nucleo-matcher-wasm)
 
 ## Sources
 
@@ -51,4 +55,5 @@ deno fmt --check
 deno task test
 deno task check
 deno task build
+deno task bench
 ```

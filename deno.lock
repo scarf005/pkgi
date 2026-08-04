@@ -5,8 +5,16 @@
     "jsr:@std/internal@^1.0.12": "1.0.14",
     "jsr:@valibot/valibot@^1.4.2": "1.4.2",
     "npm:@deno/vite-plugin@^1.0.5": "1.0.6_vite@7.3.6",
+    "npm:@solidjs/router@*": "1.0.0_solid-js@1.9.14",
+    "npm:@solidjs/router@1": "1.0.0_solid-js@1.9.14",
+    "npm:flashfuzzy@*": "0.2.0",
+    "npm:flashfuzzy@0.2.0": "0.2.0",
+    "npm:nucleo-matcher-wasm@*": "0.4.2",
+    "npm:nucleo-matcher-wasm@~0.4.2": "0.4.2",
     "npm:solid-js@^1.9.10": "1.9.14",
     "npm:vite-plugin-solid@^2.11.10": "2.11.12_solid-js@1.9.14_vite@7.3.6",
+    "npm:vite-plugin-wasm@3.5.0": "3.5.0_vite@7.3.6",
+    "npm:vite-plugin-wasm@^3.5.0": "3.5.0_vite@7.3.6",
     "npm:vite@*": "7.3.6",
     "npm:vite@^7.2.7": "7.3.6"
   },
@@ -449,6 +457,12 @@
       "os": ["win32"],
       "cpu": ["x64"]
     },
+    "@solidjs/router@1.0.0_solid-js@1.9.14": {
+      "integrity": "sha512-cCSk1hvgCowiMa9bzzYWHiLu1U4E22+DfJe6/rOwAyECKrxc3jrd5QnoW3sDDJtW+e077cz/M67bPl3DqOBw1Q==",
+      "dependencies": [
+        "solid-js"
+      ]
+    },
     "@types/babel__core@7.20.5": {
       "integrity": "sha512-qoQprZvz5wQFJwMDqeseRXWv3rqMvhgpbXFfVyWhbx9X47POIA6i/+dXefEmZKoAgOaTdaIgNSMqMIU61yRyzA==",
       "dependencies": [
@@ -584,6 +598,9 @@
         "picomatch"
       ]
     },
+    "flashfuzzy@0.2.0": {
+      "integrity": "sha512-H9K5aNax8om1vtZnB7geSca/9Xc8sXIIH3L8GGyZ5n+daySAwfeOKiRzBnLZBdD+KCt3BpDoSygei7PyWsJNNw=="
+    },
     "fsevents@2.3.3": {
       "integrity": "sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==",
       "os": ["darwin"],
@@ -630,6 +647,9 @@
     },
     "node-releases@2.0.51": {
       "integrity": "sha512-wRNIrw4DmVLKQlbgOMdkMx27Wrpzes2hh5Jtbi2bjPd+4wJstWIqP5A+lscnqbm0xxmT5Bpg8Lec5ItEBwx6BQ=="
+    },
+    "nucleo-matcher-wasm@0.4.2": {
+      "integrity": "sha512-qPLdhgNXSd/sdL+ccKH8jXlEq6a++XKfzmSANWAhRdgYKoer3XdtP1Rug5B7j4kunPgRoQkvY4vN+F5dt4IePg=="
     },
     "parse5@7.3.0": {
       "integrity": "sha512-IInvU7fabl34qmi9gY8XOVxhYyMyuH2xUNpb2q8/Y+7552KlejkRvqvD19nMoUW/uQGGbqNpA6Tufu5FL5BZgw==",
@@ -748,6 +768,12 @@
         "vitefu"
       ]
     },
+    "vite-plugin-wasm@3.5.0_vite@7.3.6": {
+      "integrity": "sha512-X5VWgCnqiQEGb+omhlBVsvTfxikKtoOgAzQ95+BZ8gQ+VfMHIjSHr0wyvXFQCa0eKQ0fKyaL0kWcEnYqBac4lQ==",
+      "dependencies": [
+        "vite"
+      ]
+    },
     "vite@7.3.6": {
       "integrity": "sha512-4XP60spRGjSZFf1qYH+dJIkK2znL3zQfl9KkOV9MkkRR/3Dls0dxaBsQPTloEc5BLXWPL9vsOxopxyKoMmDueg==",
       "dependencies": [
@@ -780,8 +806,11 @@
     "dependencies": [
       "jsr:@valibot/valibot@^1.4.2",
       "npm:@deno/vite-plugin@^1.0.5",
+      "npm:@solidjs/router@1",
+      "npm:nucleo-matcher-wasm@~0.4.2",
       "npm:solid-js@^1.9.10",
       "npm:vite-plugin-solid@^2.11.10",
+      "npm:vite-plugin-wasm@^3.5.0",
       "npm:vite@^7.2.7"
     ]
   }

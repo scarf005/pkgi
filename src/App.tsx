@@ -1,17 +1,26 @@
 import * as v from "@valibot/valibot"
-import { createMemo, createResource, createSignal, For, Show } from "solid-js"
+import { useSearchParams } from "@solidjs/router"
+import {
+  createEffect,
+  createMemo,
+  createResource,
+  createSignal,
+  For,
+  onCleanup,
+  Show,
+} from "solid-js"
 import {
   type DistroId,
   distroIds,
   distros,
   type PackageCatalog,
   parseCatalog,
-  resolveCommands,
 } from "./catalog.ts"
 import { commandTableSvg } from "./export-svg.ts"
+import { searchCommands } from "./search.ts"
 import "./App.css"
 
-const settingsKey = "pkgi-visible-distros"
+const debounceMs = 200
 
 const fetchCatalog = async (): Promise<PackageCatalog> => {
   const response = await fetch("./catalog.json")
@@ -21,44 +30,46 @@ const fetchCatalog = async (): Promise<PackageCatalog> => {
 
 const settingsSchema = v.array(v.picklist(distroIds))
 const defaultVisibleDistros = () => new Set(distros.map((distro) => distro.id))
-
-const initialVisibleDistros = () => {
-  const stored = localStorage.getItem(settingsKey)
-  if (!stored) return defaultVisibleDistros()
-
-  try {
-    const parsed = v.safeParse(settingsSchema, JSON.parse(stored))
-    if (parsed.success) return new Set(parsed.output as DistroId[])
-  } catch {
-    // Invalid browser storage falls back to the complete catalog.
-  }
-
-  return defaultVisibleDistros()
+const visibleFromUrl = (value: string | undefined) => {
+  if (!value) return defaultVisibleDistros()
+  if (value === "-") return new Set<DistroId>()
+  const parsed = v.safeParse(settingsSchema, value.split(","))
+  return parsed.success
+    ? new Set(parsed.output as DistroId[])
+    : defaultVisibleDistros()
 }
 
 const App = () => {
   let settings: HTMLDialogElement | undefined
-  const [query, setQuery] = createSignal("")
-  const [visible, setVisible] = createSignal(initialVisibleDistros())
+  const [params, setParams] = useSearchParams<{ q?: string; d?: string }>()
+  const query = () => params.q ?? ""
+  const visible = createMemo(() => visibleFromUrl(params.d))
+  const [debouncedQuery, setDebouncedQuery] = createSignal(query())
   const [catalog] = createResource(fetchCatalog)
-  const commands = createMemo(() => {
-    const data = catalog()
-    return data
-      ? resolveCommands({ catalog: data, query: query(), visible: visible() })
-      : []
+  createEffect(() => {
+    const value = query()
+    const timeout = setTimeout(() => setDebouncedQuery(value), debounceMs)
+    onCleanup(() => clearTimeout(timeout))
   })
+  const [commands] = createResource(
+    () => ({ query: debouncedQuery(), visible: [...visible()] }),
+    ({ query, visible }) =>
+      query.trim() ? searchCommands({ query, visible }) : [],
+  )
+  const currentCommands = () =>
+    query() === debouncedQuery() ? commands() ?? [] : []
   const resolvedCommands = createMemo(() =>
-    commands().filter(({ command }) => command)
+    currentCommands().filter(({ command }) => command)
   )
   const fuzzyMatches = createMemo(() =>
-    commands().flatMap(({ distro, matches }) =>
+    currentCommands().flatMap(({ distro, matches }) =>
       matches.filter(({ fuzzy }) => fuzzy).map(({ input, matched }) =>
         `${input} → ${matched} (${distro.name})`
       )
     )
   )
   const unavailable = createMemo(() =>
-    commands()
+    currentCommands()
       .filter(({ unavailable }) => unavailable.length)
       .map(({ distro, unavailable }) =>
         `${distro.name}: ${unavailable.join(", ")}`
@@ -75,8 +86,12 @@ const App = () => {
     const next = new Set(visible())
     if (shown) next.add(id)
     else next.delete(id)
-    setVisible(next)
-    localStorage.setItem(settingsKey, JSON.stringify([...next]))
+    const encoded = next.size === distroIds.length
+      ? null
+      : next.size
+      ? [...next].join(",")
+      : "-"
+    setParams({ d: encoded }, { replace: true })
   }
 
   return (
@@ -103,17 +118,23 @@ const App = () => {
             rows="3"
             placeholder="libdbus-1.so.3 or cmake ninja-build"
             value={query()}
-            onInput={(event) => setQuery(event.currentTarget.value)}
+            onInput={(event) =>
+              setParams({ q: event.currentTarget.value || null }, {
+                replace: true,
+              })}
           />
         </form>
       </section>
 
+      <Show when={query().trim() && query() !== debouncedQuery()}>
+        <p aria-live="polite">Searching…</p>
+      </Show>
       <Show when={catalog.loading}>
         <p aria-live="polite">Loading package cache…</p>
       </Show>
-      <Show when={catalog.error}>
+      <Show when={catalog.error || commands.error}>
         <p role="alert">
-          Package cache is unavailable. Run <code>just cache</code>.
+          Package search is unavailable. Run <code>just cache</code>.
         </p>
       </Show>
       <Show when={catalog() && !query().trim()}>

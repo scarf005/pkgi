@@ -51,6 +51,14 @@ export type DistributionCommand = {
   unavailable: string[]
 }
 
+export type FuzzyCandidates = ({
+  distro,
+  input,
+}: {
+  distro: CatalogDistro
+  input: string
+}) => string[]
+
 const distroSchema = v.object({
   id: v.picklist(distroIds),
   name: v.pipe(v.string(), v.minLength(1)),
@@ -131,37 +139,51 @@ const isAdjacentTransposition = (left: string, right: string) => {
     left[differences[1]] === right[differences[0]]
 }
 
-const fuzzyMatch = (
-  { distro, input }: { distro: CatalogDistro; input: string },
-) => {
+const fuzzyMatch = ({
+  distro,
+  input,
+  fuzzyCandidates,
+}: {
+  distro: CatalogDistro
+  input: string
+  fuzzyCandidates?: FuzzyCandidates
+}) => {
   if (input.length < 5) return undefined
-  const candidates = (distro.fuzzy[input.slice(0, 2)] ?? [])
-    .map((candidate) => ({
-      candidate,
-      distance: isAdjacentTransposition(input, candidate)
-        ? 1
-        : editDistance(input, candidate),
-    }))
-    .filter(({ distance }) => distance <= 1)
-    .sort((left, right) =>
-      left.distance - right.distance ||
-      left.candidate.localeCompare(right.candidate)
-    )
-  const best = candidates[0]
-  const second = candidates[1]
+  const aliases = distro.fuzzy[input.slice(0, 2)] ?? []
+  const findMatch = (candidates: string[]) => {
+    const ranked = candidates
+      .map((candidate) => ({
+        candidate,
+        distance: isAdjacentTransposition(input, candidate)
+          ? 1
+          : editDistance(input, candidate),
+      }))
+      .filter(({ distance }) => distance <= 1)
+      .sort((left, right) =>
+        left.distance - right.distance ||
+        left.candidate.localeCompare(right.candidate)
+      )
+    const best = ranked[0]
+    const second = ranked[1]
+    return !best || best.distance === second?.distance
+      ? undefined
+      : best.candidate
+  }
 
-  if (!best || best.distance === second?.distance) return undefined
-  return best.candidate
+  return findMatch(fuzzyCandidates?.({ distro, input }) ?? aliases) ??
+    (fuzzyCandidates ? findMatch(aliases) : undefined)
 }
 
 export const resolveCommands = ({
   catalog,
   query,
   visible,
+  fuzzyCandidates,
 }: {
   catalog: PackageCatalog
   query: string
   visible: Set<DistroId>
+  fuzzyCandidates?: FuzzyCandidates
 }): DistributionCommand[] => {
   const inputs = parsePackageInput(query)
   if (!inputs.length) return []
@@ -174,7 +196,9 @@ export const resolveCommands = ({
 
       for (const input of inputs) {
         const exact = distro.index[input]
-        const matched = exact ? input : fuzzyMatch({ distro, input })
+        const matched = exact
+          ? input
+          : fuzzyMatch({ distro, input, fuzzyCandidates })
         const packageName = matched ? distro.index[matched] : undefined
         if (!matched || !packageName) {
           unavailable.push(input)

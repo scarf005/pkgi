@@ -59,6 +59,16 @@ Deno.test("uses one unambiguous fuzzy match", () => {
   }])
 })
 
+Deno.test("falls back to safe matching when candidate search has no result", () => {
+  const commands = resolveCommands({
+    catalog,
+    query: "cmkae",
+    visible: new Set(["ubuntu"]),
+    fuzzyCandidates: () => [],
+  })
+  assertEquals(commands[0].command, "sudo apt install cmake")
+})
+
 Deno.test("does not fuzzy match short aliases", () => {
   const commands = resolveCommands({
     catalog,
