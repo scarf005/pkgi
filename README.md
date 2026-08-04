@@ -11,18 +11,37 @@ just cache
 deno task dev
 ```
 
-Enter package names separated by spaces, commas, or lines. Version constraints
-are ignored, so a CMake prerequisite list such as `cmake >= 3.2.4` works as
-input.
+`just cache` requires `gzip` and `zstd`. It downloads current official
+repository metadata, writes `cache/catalog.json`, and keeps the previous catalog
+when a source fails.
 
-The catalog includes Ubuntu, Debian, Fedora, Arch, Alpine, openSUSE, and Gentoo
-commands. Use the gear button to select the distributions shown. Download the
-current result as an SVG table from the result view.
+Enter package names separated by spaces, commas, or lines. Exact matches take
+precedence. A single unambiguous typo match is used and shown in the result;
+ambiguous matches do not produce an install command.
+
+## Sources
+
+The catalog contains package names and published library/provider aliases for
+[Ubuntu Noble](https://archive.ubuntu.com/ubuntu/dists/noble/),
+[Debian stable](https://deb.debian.org/debian/dists/stable/),
+[Fedora 42](https://download.fedoraproject.org/pub/fedora/linux/releases/42/Everything/x86_64/os/),
+[Arch Linux](https://geo.mirror.pkgbuild.com/),
+[Alpine edge](https://dl-cdn.alpinelinux.org/alpine/edge/main/x86_64/),
+[openSUSE Tumbleweed](https://download.opensuse.org/tumbleweed/repo/oss/), and
+the
+[Gentoo 23.0 amd64 binhost](https://distfiles.gentoo.org/releases/amd64/binpackages/23.0/x86-64/).
+File-provider data is unavailable from selected Alpine and Gentoo metadata, so
+those results remain unavailable instead of being guessed.
+
+`cache/catalog.json` is intentionally ignored by Git. A local run currently
+produces roughly 530,000 aliases and a 34 MB JSON file.
 
 ## Cache and release
 
-`just cache` queries the [CMake prerequisite source](https://docs.cataclysmbn.org/dev/guides/building/cmake/), validates the catalog, and writes `cache/catalog.json`. The daily [cache workflow](.github/workflows/cache.yml) publishes that file as `package-cache`. The manual [release workflow](.github/workflows/release.yml)
-downloads the newest successful cache artifact and deploys the built site to
+The daily [cache workflow](.github/workflows/cache.yml) validates and uploads
+`cache/catalog.json` as `package-cache`. The manual
+[release workflow](.github/workflows/release.yml) downloads the latest
+successful artifact, rejects a catalog older than 48 hours, and deploys to
 GitHub Pages.
 
 ## Checks

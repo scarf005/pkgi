@@ -36,7 +36,9 @@ jobs:
           github-token: "${{ github.token }}"
       - uses: denoland/setup-deno@v2
         with: { cache: true }
+      - run: deno task cache:check
       - run: deno task test
+      - run: deno task check
       - run: deno task build
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }

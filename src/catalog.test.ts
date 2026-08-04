@@ -1,43 +1,29 @@
 import { assertEquals, assertThrows } from "jsr:@std/assert@1"
 import {
-  commandsFor,
   distros,
-  findPackages,
   type PackageCatalog,
   parseCatalog,
   parsePackageInput,
-  validateCatalog,
+  resolveCommands,
 } from "./catalog.ts"
 
 const catalog: PackageCatalog = {
+  schemaVersion: 1,
   generatedAt: "2026-01-01T00:00:00.000Z",
-  distros,
-  packages: [
-    {
-      aliases: ["cmake"],
-      packages: {
-        ubuntu: "cmake",
-        debian: "cmake",
-        fedora: "cmake",
-        arch: "cmake",
-        alpine: "cmake",
-        opensuse: "cmake",
-        gentoo: "dev-build/cmake",
-      },
+  sources: distros.map((distro) => ({
+    id: distro.id,
+    url: "https://example.com/catalog",
+    fetchedAt: "2026-01-01T00:00:00.000Z",
+    entries: 2,
+  })),
+  distros: distros.map((distro) => ({
+    ...distro,
+    index: {
+      cmake: "cmake",
+      "libdbus-1.so.3": distro.id === "fedora" ? "dbus-libs" : "libdbus-1-3",
     },
-    {
-      aliases: ["libdbus-1.so.3"],
-      packages: {
-        ubuntu: "libdbus-1-3",
-        debian: "libdbus-1-3",
-        fedora: "dbus-libs",
-        arch: "dbus",
-        alpine: "dbus-libs",
-        opensuse: "libdbus-1-3",
-        gentoo: "sys-apps/dbus",
-      },
-    },
-  ],
+    fuzzy: { cm: ["cmake"] },
+  })),
 }
 
 Deno.test("parses a CMake-style multi-package input without versions", () => {
@@ -47,28 +33,49 @@ Deno.test("parses a CMake-style multi-package input without versions", () => {
   )
 })
 
-Deno.test("builds one command per selected distro", () => {
-  const lookup = findPackages({
+Deno.test("builds a command per distro for multiple packages", () => {
+  const commands = resolveCommands({
     catalog,
-    query: "cmake libdbus-1.so.3 absent",
+    query: "cmake libdbus-1.so.3",
+    visible: new Set(["ubuntu", "fedora"]),
   })
-  assertEquals(lookup.unknown, ["absent"])
-  assertEquals(
-    commandsFor({
-      distros: [catalog.distros[0], catalog.distros[2]],
-      packages: lookup.packages,
-    }),
-    [
-      {
-        distro: catalog.distros[0],
-        command: "sudo apt install cmake libdbus-1-3",
-      },
-      {
-        distro: catalog.distros[2],
-        command: "sudo dnf install cmake dbus-libs",
-      },
-    ],
-  )
+  assertEquals(commands.map(({ command }) => command), [
+    "sudo apt install cmake libdbus-1-3",
+    "sudo dnf install cmake dbus-libs",
+  ])
+})
+
+Deno.test("uses one unambiguous fuzzy match", () => {
+  const commands = resolveCommands({
+    catalog,
+    query: "cmkae",
+    visible: new Set(["ubuntu"]),
+  })
+  assertEquals(commands[0].matches, [{
+    input: "cmkae",
+    matched: "cmake",
+    packageName: "cmake",
+    fuzzy: true,
+  }])
+})
+
+Deno.test("does not fuzzy match short aliases", () => {
+  const commands = resolveCommands({
+    catalog,
+    query: "cmak",
+    visible: new Set(["ubuntu"]),
+  })
+  assertEquals(commands[0].command, undefined)
+})
+
+Deno.test("does not create a partial command", () => {
+  const commands = resolveCommands({
+    catalog,
+    query: "cmake absent",
+    visible: new Set(["ubuntu"]),
+  })
+  assertEquals(commands[0].command, undefined)
+  assertEquals(commands[0].unavailable, ["absent"])
 })
 
 Deno.test("rejects malformed cached JSON", () => {
@@ -76,14 +83,4 @@ Deno.test("rejects malformed cached JSON", () => {
     () => parseCatalog({ ...catalog, generatedAt: "invalid" }),
     Error,
   )
-})
-
-Deno.test("does not render commands without a package", () => {
-  assertEquals(commandsFor({ distros, packages: [] }), [])
-})
-
-Deno.test("rejects a package missing a distro command", () => {
-  const invalid = structuredClone(catalog)
-  invalid.packages[0].packages.arch = ""
-  assertThrows(() => validateCatalog(invalid), Error, "missing arch package")
 })

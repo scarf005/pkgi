@@ -14,8 +14,12 @@ jobs:
       - uses: denoland/setup-deno@v2
         with: { cache: true }
       - uses: taiki-e/install-action@just
+      - run: sudo apt-get update && sudo apt-get install --yes zstd
       - run: just cache
+      - run: deno task cache:check
       - run: deno task test
+      - run: deno task check
+      - run: deno task build
       - uses: actions/upload-artifact@v4
         with:
           name: package-cache

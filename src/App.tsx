@@ -1,13 +1,12 @@
 import * as v from "@valibot/valibot"
 import { createMemo, createResource, createSignal, For, Show } from "solid-js"
 import {
-  commandsFor,
   type DistroId,
   distroIds,
   distros,
-  findPackages,
   type PackageCatalog,
   parseCatalog,
+  resolveCommands,
 } from "./catalog.ts"
 import { commandTableSvg } from "./export-svg.ts"
 import "./App.css"
@@ -42,25 +41,34 @@ const App = () => {
   const [query, setQuery] = createSignal("")
   const [visible, setVisible] = createSignal(initialVisibleDistros())
   const [catalog] = createResource(fetchCatalog)
-  const selectedDistros = createMemo(() =>
-    (catalog()?.distros ?? distros).filter((distro) => visible().has(distro.id))
-  )
-  const lookup = createMemo(() => {
+  const commands = createMemo(() => {
     const data = catalog()
-    return data ? findPackages({ catalog: data, query: query() }) : undefined
+    return data
+      ? resolveCommands({ catalog: data, query: query(), visible: visible() })
+      : []
   })
-  const commands = createMemo(() =>
-    commandsFor({
-      distros: selectedDistros(),
-      packages: lookup()?.packages ?? [],
-    })
+  const resolvedCommands = createMemo(() =>
+    commands().filter(({ command }) => command)
+  )
+  const fuzzyMatches = createMemo(() =>
+    commands().flatMap(({ distro, matches }) =>
+      matches.filter(({ fuzzy }) => fuzzy).map(({ input, matched }) =>
+        `${input} → ${matched} (${distro.name})`
+      )
+    )
+  )
+  const unavailable = createMemo(() =>
+    commands()
+      .filter(({ unavailable }) => unavailable.length)
+      .map(({ distro, unavailable }) =>
+        `${distro.name}: ${unavailable.join(", ")}`
+      )
   )
   const svg = createMemo(() =>
     commandTableSvg(
-      commands().map(({ distro, command }) => ({
-        distro: distro.name,
-        command,
-      })),
+      resolvedCommands().flatMap(({ distro, command }) =>
+        command ? [{ distro: distro.name, command }] : []
+      ),
     )
   )
   const updateDistro = ({ id, shown }: { id: DistroId; shown: boolean }) => {
@@ -111,15 +119,15 @@ const App = () => {
       <Show when={catalog() && !query().trim()}>
         <p>Enter package names separated by spaces, commas, or lines.</p>
       </Show>
-      <Show when={lookup()?.unknown.length}>
+      <Show when={fuzzyMatches().length}>
+        <p role="status">Fuzzy matches: {fuzzyMatches().join(", ")}</p>
+      </Show>
+      <Show when={unavailable().length}>
         <p role="status">
-          No cached command for: {lookup()?.unknown.join(", ")}
+          No unambiguous command for: {unavailable().join("; ")}
         </p>
       </Show>
-      <Show when={lookup()?.packages.length && !selectedDistros().length}>
-        <p role="status">Choose at least one distribution.</p>
-      </Show>
-      <Show when={commands().length}>
+      <Show when={resolvedCommands().length}>
         <section aria-labelledby="commands-title">
           <h2 id="commands-title">Install</h2>
           <table>
@@ -130,7 +138,7 @@ const App = () => {
               </tr>
             </thead>
             <tbody>
-              <For each={commands()}>
+              <For each={resolvedCommands()}>
                 {({ distro, command }) => (
                   <tr>
                     <th scope="row">{distro.name}</th>

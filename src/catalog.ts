@@ -18,47 +18,63 @@ export type Distro = {
   install: string
 }
 
-export type PackageRecord = {
-  aliases: string[]
-  packages: Record<DistroId, string>
+export type CatalogDistro = Distro & {
+  index: Record<string, string>
+  fuzzy: Record<string, string[]>
+}
+
+export type CatalogSource = {
+  id: DistroId
+  url: string
+  fetchedAt: string
+  entries: number
 }
 
 export type PackageCatalog = {
+  schemaVersion: 1
   generatedAt: string
-  distros: Distro[]
-  packages: PackageRecord[]
+  sources: CatalogSource[]
+  distros: CatalogDistro[]
+}
+
+export type SearchMatch = {
+  input: string
+  matched: string
+  packageName: string
+  fuzzy: boolean
+}
+
+export type DistributionCommand = {
+  distro: Distro
+  command?: string
+  matches: SearchMatch[]
+  unavailable: string[]
 }
 
 const distroSchema = v.object({
   id: v.picklist(distroIds),
   name: v.pipe(v.string(), v.minLength(1)),
   install: v.pipe(v.string(), v.minLength(1)),
+  index: v.record(v.string(), v.pipe(v.string(), v.minLength(1))),
+  fuzzy: v.record(v.string(), v.array(v.string())),
 })
 
 export const catalogSchema = v.object({
+  schemaVersion: v.literal(1),
   generatedAt: v.pipe(v.string(), v.isoTimestamp()),
-  distros: v.pipe(v.array(distroSchema), v.minLength(1)),
-  packages: v.pipe(
+  sources: v.pipe(
     v.array(
       v.object({
-        aliases: v.pipe(
-          v.array(v.pipe(v.string(), v.minLength(1))),
-          v.minLength(1),
-        ),
-        packages: v.record(
-          v.picklist(distroIds),
-          v.pipe(v.string(), v.minLength(1)),
-        ),
+        id: v.picklist(distroIds),
+        url: v.pipe(v.string(), v.url()),
+        fetchedAt: v.pipe(v.string(), v.isoTimestamp()),
+        entries: v.pipe(v.number(), v.integer(), v.minValue(1)),
       }),
     ),
-    v.minLength(1),
+    v.length(distroIds.length),
   ),
+  distros: v.pipe(v.array(distroSchema), v.length(distroIds.length)),
 })
-
-export type Lookup = {
-  packages: PackageRecord[]
-  unknown: string[]
-}
 
 export const distros: Distro[] = [
   { id: "ubuntu", name: "Ubuntu", install: "sudo apt install" },
@@ -70,249 +86,7 @@ export const distros: Distro[] = [
   { id: "gentoo", name: "Gentoo", install: "sudo emerge" },
 ]
 
-export const packages: PackageRecord[] = [
-  {
-    aliases: ["libdbus-1.so.3", "dbus", "dbus-libs"],
-    packages: {
-      ubuntu: "libdbus-1-3",
-      debian: "libdbus-1-3",
-      fedora: "dbus-libs",
-      arch: "dbus",
-      alpine: "dbus-libs",
-      opensuse: "libdbus-1-3",
-      gentoo: "sys-apps/dbus",
-    },
-  },
-  {
-    aliases: ["glibc", "gcc-libs"],
-    packages: {
-      ubuntu: "libc6-dev",
-      debian: "libc6-dev",
-      fedora: "glibc",
-      arch: "glibc",
-      alpine: "musl-dev",
-      opensuse: "glibc-devel",
-      gentoo: "sys-libs/glibc",
-    },
-  },
-  {
-    aliases: ["git"],
-    packages: {
-      ubuntu: "git",
-      debian: "git",
-      fedora: "git",
-      arch: "git",
-      alpine: "git",
-      opensuse: "git",
-      gentoo: "dev-vcs/git",
-    },
-  },
-  {
-    aliases: ["cmake"],
-    packages: {
-      ubuntu: "cmake",
-      debian: "cmake",
-      fedora: "cmake",
-      arch: "cmake",
-      alpine: "cmake",
-      opensuse: "cmake",
-      gentoo: "dev-build/cmake",
-    },
-  },
-  {
-    aliases: ["ninja", "ninja-build"],
-    packages: {
-      ubuntu: "ninja-build",
-      debian: "ninja-build",
-      fedora: "ninja-build",
-      arch: "ninja",
-      alpine: "ninja",
-      opensuse: "ninja",
-      gentoo: "dev-build/ninja",
-    },
-  },
-  {
-    aliases: ["mold"],
-    packages: {
-      ubuntu: "mold",
-      debian: "mold",
-      fedora: "mold",
-      arch: "mold",
-      alpine: "mold",
-      opensuse: "mold",
-      gentoo: "sys-devel/mold",
-    },
-  },
-  {
-    aliases: ["clang", "clang-22"],
-    packages: {
-      ubuntu: "clang-22",
-      debian: "clang",
-      fedora: "clang",
-      arch: "clang",
-      alpine: "clang",
-      opensuse: "clang",
-      gentoo: "sys-devel/clang",
-    },
-  },
-  {
-    aliases: ["llvm", "llvm-22"],
-    packages: {
-      ubuntu: "llvm-22",
-      debian: "llvm",
-      fedora: "llvm",
-      arch: "llvm",
-      alpine: "llvm",
-      opensuse: "llvm",
-      gentoo: "sys-devel/llvm",
-    },
-  },
-  {
-    aliases: ["ccache"],
-    packages: {
-      ubuntu: "ccache",
-      debian: "ccache",
-      fedora: "ccache",
-      arch: "ccache",
-      alpine: "ccache",
-      opensuse: "ccache",
-      gentoo: "dev-util/ccache",
-    },
-  },
-  {
-    aliases: ["sdl", "sdl3", "libsdl3-dev"],
-    packages: {
-      ubuntu: "libsdl3-dev",
-      debian: "libsdl3-dev",
-      fedora: "SDL3-devel",
-      arch: "sdl3",
-      alpine: "sdl3-dev",
-      opensuse: "SDL3-devel",
-      gentoo: "media-libs/libsdl3",
-    },
-  },
-  {
-    aliases: ["sdl_image", "sdl3_image", "libsdl3-image-dev"],
-    packages: {
-      ubuntu: "libsdl3-image-dev",
-      debian: "libsdl3-image-dev",
-      fedora: "SDL3_image-devel",
-      arch: "sdl3_image",
-      alpine: "sdl3_image-dev",
-      opensuse: "SDL3_image-devel",
-      gentoo: "media-libs/sdl3_image",
-    },
-  },
-  {
-    aliases: ["sdl_ttf", "sdl3_ttf", "libsdl3-ttf-dev"],
-    packages: {
-      ubuntu: "libsdl3-ttf-dev",
-      debian: "libsdl3-ttf-dev",
-      fedora: "SDL3_ttf-devel",
-      arch: "sdl3_ttf",
-      alpine: "sdl3_ttf-dev",
-      opensuse: "SDL3_ttf-devel",
-      gentoo: "media-libs/sdl3_ttf",
-    },
-  },
-  {
-    aliases: ["freetype", "libfreetype-dev"],
-    packages: {
-      ubuntu: "libfreetype-dev",
-      debian: "libfreetype-dev",
-      fedora: "freetype",
-      arch: "freetype2",
-      alpine: "freetype-dev",
-      opensuse: "freetype2-devel",
-      gentoo: "media-libs/freetype",
-    },
-  },
-  {
-    aliases: ["bzip2", "libbz2"],
-    packages: {
-      ubuntu: "bzip2",
-      debian: "bzip2",
-      fedora: "bzip2",
-      arch: "bzip2",
-      alpine: "bzip2",
-      opensuse: "bzip2",
-      gentoo: "app-arch/bzip2",
-    },
-  },
-  {
-    aliases: ["zlib", "libz", "zlib1g-dev"],
-    packages: {
-      ubuntu: "zlib1g-dev",
-      debian: "zlib1g-dev",
-      fedora: "zlib-devel",
-      arch: "zlib",
-      alpine: "zlib-dev",
-      opensuse: "zlib-devel",
-      gentoo: "sys-libs/zlib",
-    },
-  },
-  {
-    aliases: ["sqlite3", "libsqlite3-dev"],
-    packages: {
-      ubuntu: "libsqlite3-dev",
-      debian: "libsqlite3-dev",
-      fedora: "sqlite-devel",
-      arch: "sqlite",
-      alpine: "sqlite-dev",
-      opensuse: "sqlite3-devel",
-      gentoo: "dev-db/sqlite",
-    },
-  },
-  {
-    aliases: ["vorbis", "libvorbis-dev"],
-    packages: {
-      ubuntu: "libvorbis-dev",
-      debian: "libvorbis-dev",
-      fedora: "libvorbis",
-      arch: "libvorbis",
-      alpine: "libvorbis-dev",
-      opensuse: "libvorbis-devel",
-      gentoo: "media-libs/libvorbis",
-    },
-  },
-  {
-    aliases: ["ncurses", "libncurses-dev"],
-    packages: {
-      ubuntu: "libncurses-dev",
-      debian: "libncurses-dev",
-      fedora: "ncurses",
-      arch: "ncurses",
-      alpine: "ncurses-dev",
-      opensuse: "ncurses-devel",
-      gentoo: "sys-libs/ncurses",
-    },
-  },
-  {
-    aliases: ["gettext"],
-    packages: {
-      ubuntu: "gettext",
-      debian: "gettext",
-      fedora: "gettext",
-      arch: "gettext",
-      alpine: "gettext",
-      opensuse: "gettext-tools",
-      gentoo: "sys-devel/gettext",
-    },
-  },
-  {
-    aliases: ["flac", "libflac++-dev"],
-    packages: {
-      ubuntu: "libflac++-dev",
-      debian: "libflac++-dev",
-      fedora: "flac-devel",
-      arch: "flac",
-      alpine: "flac-dev",
-      opensuse: "flac-devel",
-      gentoo: "media-libs/flac",
-    },
-  },
-]
-
+const normalize = (value: string) => value.trim().toLowerCase()
 const tokenPattern = /[a-zA-Z][a-zA-Z0-9+_.:/-]*/g
 const isVersion = (value: string) => /^v?\d+(\.\d+)*$/.test(value)
 
@@ -320,80 +94,117 @@ export const parsePackageInput = (value: string): string[] => {
   const seen = new Set<string>()
 
   for (const token of value.match(tokenPattern) ?? []) {
-    const normalized = token.toLowerCase()
-    if (isVersion(normalized)) continue
-    seen.add(normalized)
+    const normalized = normalize(token)
+    if (!isVersion(normalized)) seen.add(normalized)
   }
 
   return [...seen]
 }
 
-export const findPackages = ({
+const editDistance = (left: string, right: string) => {
+  const previous = Array.from({ length: right.length + 1 }, (_, index) => index)
+
+  for (let leftIndex = 1; leftIndex <= left.length; leftIndex += 1) {
+    const current = [leftIndex]
+    for (let rightIndex = 1; rightIndex <= right.length; rightIndex += 1) {
+      current[rightIndex] = Math.min(
+        current[rightIndex - 1] + 1,
+        previous[rightIndex] + 1,
+        previous[rightIndex - 1] +
+          Number(left[leftIndex - 1] !== right[rightIndex - 1]),
+      )
+    }
+    previous.splice(0, previous.length, ...current)
+  }
+
+  return previous[right.length]
+}
+
+const isAdjacentTransposition = (left: string, right: string) => {
+  if (left.length !== right.length) return false
+  const differences = [...left].flatMap((character, index) =>
+    character === right[index] ? [] : [index]
+  )
+  return differences.length === 2 &&
+    differences[1] === differences[0] + 1 &&
+    left[differences[0]] === right[differences[1]] &&
+    left[differences[1]] === right[differences[0]]
+}
+
+const fuzzyMatch = (
+  { distro, input }: { distro: CatalogDistro; input: string },
+) => {
+  if (input.length < 5) return undefined
+  const candidates = (distro.fuzzy[input.slice(0, 2)] ?? [])
+    .map((candidate) => ({
+      candidate,
+      distance: isAdjacentTransposition(input, candidate)
+        ? 1
+        : editDistance(input, candidate),
+    }))
+    .filter(({ distance }) => distance <= 1)
+    .sort((left, right) =>
+      left.distance - right.distance ||
+      left.candidate.localeCompare(right.candidate)
+    )
+  const best = candidates[0]
+  const second = candidates[1]
+
+  if (!best || best.distance === second?.distance) return undefined
+  return best.candidate
+}
+
+export const resolveCommands = ({
   catalog,
   query,
+  visible,
 }: {
   catalog: PackageCatalog
   query: string
-}): Lookup => {
-  const aliases = new Map(
-    catalog.packages.flatMap((item) =>
-      item.aliases.map((alias) => [alias.toLowerCase(), item] as const)
-    ),
-  )
-  const selected = new Set<PackageRecord>()
-  const unknown: string[] = []
+  visible: Set<DistroId>
+}): DistributionCommand[] => {
+  const inputs = parsePackageInput(query)
+  if (!inputs.length) return []
 
-  for (const token of parsePackageInput(query)) {
-    const item = aliases.get(token)
-    if (item) selected.add(item)
-    else unknown.push(token)
-  }
+  return catalog.distros
+    .filter((distro) => visible.has(distro.id))
+    .map((distro) => {
+      const matches: SearchMatch[] = []
+      const unavailable: string[] = []
 
-  return { packages: [...selected], unknown }
+      for (const input of inputs) {
+        const exact = distro.index[input]
+        const matched = exact ? input : fuzzyMatch({ distro, input })
+        const packageName = matched ? distro.index[matched] : undefined
+        if (!matched || !packageName) {
+          unavailable.push(input)
+          continue
+        }
+        matches.push({ input, matched, packageName, fuzzy: !exact })
+      }
+
+      return {
+        distro,
+        matches,
+        unavailable,
+        command: unavailable.length
+          ? undefined
+          : `${distro.install} ${
+            [...new Set(matches.map(({ packageName }) => packageName))].join(
+              " ",
+            )
+          }`,
+      }
+    })
 }
 
-export const commandsFor = ({
-  distros: selectedDistros,
-  packages: selectedPackages,
-}: {
-  distros: Distro[]
-  packages: PackageRecord[]
-}): { distro: Distro; command: string }[] =>
-  selectedPackages.length
-    ? selectedDistros.map((distro) => ({
-      distro,
-      command: `${distro.install} ${
-        [...new Set(selectedPackages.map((item) => item.packages[distro.id]))]
-          .join(" ")
-      }`,
-    }))
-    : []
+export const parseCatalog = (input: unknown): PackageCatalog => {
+  const catalog = v.parse(catalogSchema, input) as PackageCatalog
+  const ids = new Set(catalog.distros.map(({ id }) => id))
+  const sourceIds = new Set(catalog.sources.map(({ id }) => id))
 
-export const parseCatalog = (input: unknown): PackageCatalog =>
-  validateCatalog(v.parse(catalogSchema, input) as PackageCatalog)
-
-export const validateCatalog = (catalog: PackageCatalog): PackageCatalog => {
-  if (!catalog.distros.length || !catalog.packages.length) {
-    throw new Error("catalog must contain distros and packages")
-  }
-
-  const ids = new Set(catalog.distros.map((distro) => distro.id))
-  if (
-    ids.size !== distros.length ||
-    !distros.every((distro) => ids.has(distro.id))
-  ) {
+  if (!distroIds.every((id) => ids.has(id) && sourceIds.has(id))) {
     throw new Error("catalog must contain every supported distro")
-  }
-
-  for (const item of catalog.packages) {
-    if (!item.aliases.length || !item.aliases.every((alias) => alias.trim())) {
-      throw new Error("every package needs an alias")
-    }
-    for (const distro of distros) {
-      if (!item.packages[distro.id]?.trim()) {
-        throw new Error(`missing ${distro.id} package for ${item.aliases[0]}`)
-      }
-    }
   }
 
   return catalog
