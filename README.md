@@ -44,9 +44,12 @@ produces roughly 530,000 aliases and a 34 MB JSON file.
 
 The daily [cache workflow](.github/workflows/cache.yml) validates and uploads
 `cache/catalog.json` as `package-cache`. The manual
-[release workflow](.github/workflows/release.yml) downloads the latest
-successful artifact, rejects a catalog older than 48 hours, and deploys to
-GitHub Pages.
+[deploy workflow](.github/workflows/release.yml) downloads the latest successful
+artifact, rejects a catalog older than 48 hours, and deploys to
+[pkgi.pages.dev](https://pkgi.pages.dev)
+
+Set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as repository secrets
+before running it
 
 ## Checks
 
