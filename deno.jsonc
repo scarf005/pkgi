@@ -8,7 +8,7 @@
     "cache": "deno run --allow-net --allow-read --allow-write --allow-run=gzip,zstd scripts/cache.ts",
     "test": "deno test",
     "cache:check": "deno run --allow-read scripts/check-catalog.ts",
-    "check": "deno check src/main.tsx src/catalog.ts src/export-svg.ts src/search.ts src/search.worker.ts scripts/cache.ts scripts/cache-utils.ts scripts/check-catalog.ts bench/search.ts",
+    "check": "deno check src/main.tsx src/catalog.ts src/export-svg.ts src/search.ts src/search.worker.ts scripts/cache.ts scripts/cache-utils.ts scripts/check-catalog.ts src/export-markdown.ts bench/search.ts",
   },
   "compilerOptions": {
     "lib": ["ES2022", "DOM", "DOM.Iterable", "deno.ns"],

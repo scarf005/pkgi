@@ -16,6 +16,7 @@ import {
   type PackageCatalog,
   parseCatalog,
 } from "./catalog.ts"
+import { commandTableMarkdown } from "./export-markdown.ts"
 import { commandTableSvg } from "./export-svg.ts"
 import { searchCommands } from "./search.ts"
 import "./App.css"
@@ -85,7 +86,23 @@ const App = () => {
   const svgUrl = createMemo(() =>
     `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg())}`
   )
+  const markdownTable = createMemo(() =>
+    resolvedCommands().flatMap(({ distro, command }) =>
+      command ? [{ distro: distro.name, command }] : []
+    )
+  )
   const [showSvgPreview, setShowSvgPreview] = createSignal(false)
+  const [copyStatus, setCopyStatus] = createSignal<"idle" | "copied" | "error">(
+    "idle",
+  )
+  const copyMarkdownTable = async () => {
+    try {
+      await navigator.clipboard.writeText(commandTableMarkdown(markdownTable()))
+      setCopyStatus("copied")
+    } catch {
+      setCopyStatus("error")
+    }
+  }
   const updateDistro = ({ id, shown }: { id: DistroId; shown: boolean }) => {
     const next = new Set(visible())
     if (shown) next.add(id)
@@ -180,6 +197,39 @@ const App = () => {
               Download SVG table
             </a>{" "}
             <button
+              class="copy-markdown-button"
+              type="button"
+              title="copy markdown table"
+              aria-label="copy markdown table"
+              onClick={copyMarkdownTable}
+            >
+              <svg
+                viewBox="0 0 256 256"
+                aria-hidden="true"
+              >
+                <rect
+                  width="152"
+                  height="152"
+                  x="56"
+                  y="56"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="16"
+                  rx="8"
+                />
+                <path
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="16"
+                  d="M56 168h-8a8 8 0 0 1-8-8V48a8 8 0 0 1 8-8h112a8 8 0 0 1 8 8v8"
+                />
+              </svg>
+            </button>{" "}
+            <button
               type="button"
               aria-expanded={showSvgPreview()}
               aria-controls="svg-preview"
@@ -188,6 +238,13 @@ const App = () => {
               {showSvgPreview() ? "Hide SVG preview" : "Preview SVG"}
             </button>
           </p>
+          <Show when={copyStatus() !== "idle"}>
+            <small role="status">
+              {copyStatus() === "copied"
+                ? "Markdown table copied"
+                : "Could not copy Markdown table"}
+            </small>
+          </Show>
           <Show when={showSvgPreview()}>
             <figure id="svg-preview">
               <img src={svgUrl()} alt="Package installation commands" />
