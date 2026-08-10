@@ -4,6 +4,7 @@ import {
   distros,
   parseCatalog,
 } from "../src/catalog.ts"
+import { providerAlias } from "./cache-utils.ts"
 
 type SourceResult = {
   id: DistroId
@@ -133,11 +134,11 @@ const addPackage = (
 ) => {
   add({ index, alias: packageName, packageName })
   for (const provide of provides) {
-    const soname = provide.replace(/^so:/, "").replace(/=.*/, "").replace(
-      /\(.*$/,
-      "",
-    )
-    addProvider({ index, alias: soname, packageName })
+    addProvider({
+      index,
+      alias: providerAlias(provide),
+      packageName,
+    })
   }
 }
 
