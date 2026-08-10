@@ -188,7 +188,7 @@ const App = () => {
         <Show when={catalog()}>
           {(data) => (
             <small>
-              Cache: {new Date(data().generatedAt).toLocaleDateString()}
+              Cache: {data().generatedAt.slice(0, 10)}
             </small>
           )}
         </Show>
