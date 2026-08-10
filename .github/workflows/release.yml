@@ -5,12 +5,11 @@ on:
 
 permissions: { actions: read, contents: read }
 
-concurrency: { group: cloudflare-pages, cancel-in-progress: false }
+concurrency: { group: github-pages, cancel-in-progress: false }
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    outputs: { cache-run-id: "${{ steps.cache.outputs.run-id }}" }
     steps:
       - uses: actions/checkout@v4
       - id: cache
@@ -40,8 +39,21 @@ jobs:
       - run: deno task test
       - run: deno task check
       - run: deno task build
-      - uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: "${{ secrets.CLOUDFLARE_API_TOKEN }}"
-          accountId: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}"
-          command: pages deploy dist --project-name pkgi --branch main
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+      # - uses: cloudflare/wrangler-action@v3
+      #   with:
+      #     apiToken: "${{ secrets.CLOUDFLARE_API_TOKEN }}"
+      #     accountId: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}"
+      #     command: pages deploy dist --project-name pkgi --branch main
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment:
+      name: github-pages
+      url: "${{ steps.deployment.outputs.page_url }}"
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
