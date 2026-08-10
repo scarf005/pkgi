@@ -82,6 +82,10 @@ const App = () => {
       ),
     )
   )
+  const svgUrl = createMemo(() =>
+    `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg())}`
+  )
+  const [showSvgPreview, setShowSvgPreview] = createSignal(false)
   const updateDistro = ({ id, shown }: { id: DistroId; shown: boolean }) => {
     const next = new Set(visible())
     if (shown) next.add(id)
@@ -172,15 +176,23 @@ const App = () => {
             </tbody>
           </table>
           <p>
-            <a
-              href={`data:image/svg+xml;charset=utf-8,${
-                encodeURIComponent(svg())
-              }`}
-              download="pkgi.svg"
-            >
+            <a href={svgUrl()} download="pkgi.svg">
               Download SVG table
-            </a>
+            </a>{" "}
+            <button
+              type="button"
+              aria-expanded={showSvgPreview()}
+              aria-controls="svg-preview"
+              onClick={() => setShowSvgPreview((shown) => !shown)}
+            >
+              {showSvgPreview() ? "Hide SVG preview" : "Preview SVG"}
+            </button>
           </p>
+          <Show when={showSvgPreview()}>
+            <figure id="svg-preview">
+              <img src={svgUrl()} alt="Package installation commands" />
+            </figure>
+          </Show>
         </section>
       </Show>
 

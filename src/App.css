@@ -64,6 +64,17 @@ p {
   max-width: 70ch;
 }
 
+figure {
+  margin: 1rem 0;
+  overflow-x: auto;
+}
+
+figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
 code {
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   overflow-wrap: anywhere;
