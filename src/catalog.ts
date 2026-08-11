@@ -150,6 +150,31 @@ const fuzzyMatch = ({
 }) => {
   if (input.length < 5) return undefined
   const aliases = distro.fuzzy[input.slice(0, 2)] ?? []
+  const sharedLibraryPrefixMatch = () => {
+    const ranked = aliases
+      .filter((candidate) =>
+        candidate.startsWith(input) && /\.so\.\d+(?:\.\d+)*$/.test(candidate)
+      )
+      .map((candidate) => {
+        const suffix = candidate.slice(input.length)
+        const canonicalSoname = /^[-_.]?\d+\.so\./.test(suffix)
+        const stableSoname = /\.so\.\d+$/.test(candidate)
+        const versionedSoname = /\.so\.\d+(?:\.\d+)+$/.test(candidate)
+        const numericSuffix = /^[-_.]?\d/.test(suffix)
+        return {
+          candidate,
+          score: Number(canonicalSoname) * 4 + Number(stableSoname) * 4 +
+            Number(numericSuffix) * 2 - Number(versionedSoname),
+        }
+      })
+      .sort((left, right) =>
+        right.score - left.score ||
+        left.candidate.localeCompare(right.candidate)
+      )
+    const best = ranked[0]
+    const second = ranked[1]
+    return !best || best.score === second?.score ? undefined : best.candidate
+  }
   const findMatch = (candidates: string[]) => {
     const ranked = candidates
       .map((candidate) => ({
@@ -170,7 +195,8 @@ const fuzzyMatch = ({
       : best.candidate
   }
 
-  return findMatch(fuzzyCandidates?.({ distro, input }) ?? aliases) ??
+  return sharedLibraryPrefixMatch() ??
+    findMatch(fuzzyCandidates?.({ distro, input }) ?? aliases) ??
     (fuzzyCandidates ? findMatch(aliases) : undefined)
 }
 
