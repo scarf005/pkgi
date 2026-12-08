@@ -35,7 +35,10 @@ const catalogFor = (url: string) => {
   return catalog
 }
 
-const fuzzyCandidates = ({ distro, input }: {
+const fuzzyCandidates = ({
+  distro,
+  input,
+}: {
   distro: CatalogDistro
   input: string
 }) => {
@@ -47,9 +50,9 @@ const fuzzyCandidates = ({ distro, input }: {
     index = new NucleoMatcher(aliases)
     indexes.set(key, index)
   }
-  return index.matchLiteral(input, "fuzzy", { maxResults: 100 }).map(
-    ([item]: [string, number]) => item,
-  )
+  return index
+    .matchLiteral(input, "fuzzy", { maxResults: 100 })
+    .map(([item]: [string, number]) => item)
 }
 
 globalThis.addEventListener(
@@ -64,14 +67,10 @@ globalThis.addEventListener(
       })
       globalThis.postMessage({ id: data.id, commands } satisfies SearchResponse)
     } catch (error) {
-      globalThis.postMessage(
-        {
-          id: data.id,
-          error: error instanceof Error
-            ? error.message
-            : "Package search failed",
-        } satisfies SearchResponse,
-      )
+      globalThis.postMessage({
+        id: data.id,
+        error: error instanceof Error ? error.message : "Package search failed",
+      } satisfies SearchResponse)
     }
   },
 )

@@ -39,13 +39,11 @@ export const searchCommands = ({
 > => {
   const id = nextRequestId
   nextRequestId += 1
-  worker.postMessage(
-    {
-      id,
-      catalogUrl: new URL("./catalog.json", window.location.href).href,
-      query,
-      visible,
-    } satisfies SearchRequest,
-  )
+  worker.postMessage({
+    id,
+    catalogUrl: new URL("./catalog.json", window.location.href).href,
+    query,
+    visible,
+  } satisfies SearchRequest)
   return new Promise((resolve, reject) => pending.set(id, { resolve, reject }))
 }

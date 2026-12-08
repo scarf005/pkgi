@@ -1,2 +1,2 @@
 cache:
-    deno task cache
+    vp run cache
