@@ -4,11 +4,12 @@ Find package-manager commands for shared libraries and build dependencies.
 
 ## Run
 
-[Deno v2.0.0 or later required.](https://docs.deno.com/runtime/getting_started/installation/)
+Node.js and pnpm required.
 
 ```sh
+pnpm install
 just cache
-deno task dev
+pnpm dev
 ```
 
 `just cache` requires `gzip` and `zstd`. It downloads current official
@@ -54,9 +55,8 @@ before running it
 ## Checks
 
 ```sh
-deno fmt --check
-deno task test
-deno task check
-deno task build
-deno task bench
+pnpm check
+pnpm test
+pnpm build
+pnpm bench
 ```
