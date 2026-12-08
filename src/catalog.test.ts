@@ -21,23 +21,24 @@ const catalog: PackageCatalog = {
     ...distro,
     index: {
       cmake: "cmake",
-      "libdbus-1.so.3": distro.id === "fedora" || distro.id === "alpine"
-        ? "dbus-libs"
-        : distro.id === "arch"
-        ? "dbus"
-        : distro.id === "gentoo"
-        ? "sys-apps/dbus"
-        : "libdbus-1-3",
+      "libdbus-1.so.3":
+        distro.id === "fedora" || distro.id === "alpine"
+          ? "dbus-libs"
+          : distro.id === "arch"
+            ? "dbus"
+            : distro.id === "gentoo"
+              ? "sys-apps/dbus"
+              : "libdbus-1-3",
     },
     fuzzy: { cm: ["cmake"], li: ["libdbus-1.so.3"] },
   })),
 }
 
 test("parses a CMake-style multi-package input without versions", () => {
-  assertEquals(
-    parsePackageInput("cmake >= 3.2.4\nlibdbus-1.so.3, cmake"),
-    ["cmake", "libdbus-1.so.3"],
-  )
+  assertEquals(parsePackageInput("cmake >= 3.2.4\nlibdbus-1.so.3, cmake"), [
+    "cmake",
+    "libdbus-1.so.3",
+  ])
 })
 
 test("builds a command per distro for multiple packages", () => {
@@ -46,10 +47,10 @@ test("builds a command per distro for multiple packages", () => {
     query: "cmake libdbus-1.so.3",
     visible: new Set(["ubuntu", "fedora"]),
   })
-  assertEquals(commands.map(({ command }) => command), [
-    "sudo apt install cmake libdbus-1-3",
-    "sudo dnf install cmake dbus-libs",
-  ])
+  assertEquals(
+    commands.map(({ command }) => command),
+    ["sudo apt install cmake libdbus-1-3", "sudo dnf install cmake dbus-libs"],
+  )
 })
 
 test("resolves a shared-library prefix for every distro", () => {
@@ -58,15 +59,18 @@ test("resolves a shared-library prefix for every distro", () => {
     query: "libdbus",
     visible: new Set(distros.map(({ id }) => id)),
   })
-  assertEquals(commands.map(({ command }) => command), [
-    "sudo apt install libdbus-1-3",
-    "sudo apt install libdbus-1-3",
-    "sudo dnf install dbus-libs",
-    "sudo pacman -S dbus",
-    "sudo apk add dbus-libs",
-    "sudo zypper install libdbus-1-3",
-    "sudo emerge sys-apps/dbus",
-  ])
+  assertEquals(
+    commands.map(({ command }) => command),
+    [
+      "sudo apt install libdbus-1-3",
+      "sudo apt install libdbus-1-3",
+      "sudo dnf install dbus-libs",
+      "sudo pacman -S dbus",
+      "sudo apk add dbus-libs",
+      "sudo zypper install libdbus-1-3",
+      "sudo emerge sys-apps/dbus",
+    ],
+  )
 })
 
 test("uses one unambiguous fuzzy match", () => {
@@ -75,12 +79,14 @@ test("uses one unambiguous fuzzy match", () => {
     query: "cmkae",
     visible: new Set(["ubuntu"]),
   })
-  assertEquals(commands[0].matches, [{
-    input: "cmkae",
-    matched: "cmake",
-    packageName: "cmake",
-    fuzzy: true,
-  }])
+  assertEquals(commands[0].matches, [
+    {
+      input: "cmkae",
+      matched: "cmake",
+      packageName: "cmake",
+      fuzzy: true,
+    },
+  ])
 })
 
 test("falls back to safe matching when candidate search has no result", () => {

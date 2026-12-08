@@ -131,12 +131,14 @@ const editDistance = (left: string, right: string) => {
 const isAdjacentTransposition = (left: string, right: string) => {
   if (left.length !== right.length) return false
   const differences = [...left].flatMap((character, index) =>
-    character === right[index] ? [] : [index]
+    character === right[index] ? [] : [index],
   )
-  return differences.length === 2 &&
+  return (
+    differences.length === 2 &&
     differences[1] === differences[0] + 1 &&
     left[differences[0]] === right[differences[1]] &&
     left[differences[1]] === right[differences[0]]
+  )
 }
 
 const fuzzyMatch = ({
@@ -152,8 +154,9 @@ const fuzzyMatch = ({
   const aliases = distro.fuzzy[input.slice(0, 2)] ?? []
   const sharedLibraryPrefixMatch = () => {
     const ranked = aliases
-      .filter((candidate) =>
-        candidate.startsWith(input) && /\.so\.\d+(?:\.\d+)*$/.test(candidate)
+      .filter(
+        (candidate) =>
+          candidate.startsWith(input) && /\.so\.\d+(?:\.\d+)*$/.test(candidate),
       )
       .map((candidate) => {
         const suffix = candidate.slice(input.length)
@@ -163,13 +166,17 @@ const fuzzyMatch = ({
         const numericSuffix = /^[-_.]?\d/.test(suffix)
         return {
           candidate,
-          score: Number(canonicalSoname) * 4 + Number(stableSoname) * 4 +
-            Number(numericSuffix) * 2 - Number(versionedSoname),
+          score:
+            Number(canonicalSoname) * 4 +
+            Number(stableSoname) * 4 +
+            Number(numericSuffix) * 2 -
+            Number(versionedSoname),
         }
       })
-      .sort((left, right) =>
-        right.score - left.score ||
-        left.candidate.localeCompare(right.candidate)
+      .sort(
+        (left, right) =>
+          right.score - left.score ||
+          left.candidate.localeCompare(right.candidate),
       )
     const best = ranked[0]
     const second = ranked[1]
@@ -184,9 +191,10 @@ const fuzzyMatch = ({
           : editDistance(input, candidate),
       }))
       .filter(({ distance }) => distance <= 1)
-      .sort((left, right) =>
-        left.distance - right.distance ||
-        left.candidate.localeCompare(right.candidate)
+      .sort(
+        (left, right) =>
+          left.distance - right.distance ||
+          left.candidate.localeCompare(right.candidate),
       )
     const best = ranked[0]
     const second = ranked[1]
@@ -195,9 +203,11 @@ const fuzzyMatch = ({
       : best.candidate
   }
 
-  return sharedLibraryPrefixMatch() ??
+  return (
+    sharedLibraryPrefixMatch() ??
     findMatch(fuzzyCandidates?.({ distro, input }) ?? aliases) ??
     (fuzzyCandidates ? findMatch(aliases) : undefined)
+  )
 }
 
 export const resolveCommands = ({
@@ -239,11 +249,9 @@ export const resolveCommands = ({
         unavailable,
         command: unavailable.length
           ? undefined
-          : `${distro.install} ${
-            [...new Set(matches.map(({ packageName }) => packageName))].join(
-              " ",
-            )
-          }`,
+          : `${distro.install} ${[
+              ...new Set(matches.map(({ packageName }) => packageName)),
+            ].join(" ")}`,
       }
     })
 }

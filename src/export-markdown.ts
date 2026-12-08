@@ -10,9 +10,11 @@ export const commandTableMarkdown = (rows: MarkdownCommand[]) =>
   [
     "| Distribution | Command |",
     "| --- | --- |",
-    ...rows.map(({ distro, command }) =>
-      `| ${escapeCell(distro)} | \`${
-        escapeCell(command).replaceAll("`", "\\`")
-      }\` |`
+    ...rows.map(
+      ({ distro, command }) =>
+        `| ${escapeCell(distro)} | \`${escapeCell(command).replaceAll(
+          "`",
+          "\\`",
+        )}\` |`,
     ),
   ].join("\n")

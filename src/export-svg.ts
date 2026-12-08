@@ -4,8 +4,12 @@ export type SvgCommand = {
 }
 
 const escapeXml = (value: string) =>
-  value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;").replaceAll("'", "&apos;")
+  value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&apos;")
 
 export const commandTableSvg = (rows: SvgCommand[]) => {
   const padding = 24
@@ -18,9 +22,9 @@ export const commandTableSvg = (rows: SvgCommand[]) => {
   const body = rows
     .map(({ distro, command }, index) => {
       const y = padding + lineHeight * (index + 2)
-      return `<text x="${padding}" y="${y}">${
-        escapeXml(distro)
-      }</text><text x="180" y="${y}">${escapeXml(command)}</text>`
+      return `<text x="${padding}" y="${y}">${escapeXml(
+        distro,
+      )}</text><text x="180" y="${y}">${escapeXml(command)}</text>`
     })
     .join("")
 

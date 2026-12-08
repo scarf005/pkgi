@@ -20,7 +20,6 @@ sudo zypper install libdbus-1-3 # openSUSE
 sudo emerge sys-apps/dbus       # Gentoo
 ```
 
-
 4. add a setting (gear icon) where you can control which distro to show and hide
 5. also add svg table support
-6. needs to handle installing multiple packages, see https://docs.cataclysmbn.org/dev/guides/building/cmake/ for what it means 
+6. needs to handle installing multiple packages, see https://docs.cataclysmbn.org/dev/guides/building/cmake/ for what it means

@@ -58,38 +58,39 @@ const App = () => {
       query.trim() ? searchCommands({ query, visible }) : [],
   )
   const currentCommands = () =>
-    query() === debouncedQuery() ? commands() ?? [] : []
+    query() === debouncedQuery() ? (commands() ?? []) : []
   const resolvedCommands = createMemo(() =>
-    currentCommands().filter(({ command }) => command)
+    currentCommands().filter(({ command }) => command),
   )
   const fuzzyMatches = createMemo(() =>
     currentCommands().flatMap(({ distro, matches }) =>
-      matches.filter(({ fuzzy }) => fuzzy).map(({ input, matched }) =>
-        `${input} → ${matched} (${distro.name})`
-      )
-    )
+      matches
+        .filter(({ fuzzy }) => fuzzy)
+        .map(({ input, matched }) => `${input} → ${matched} (${distro.name})`),
+    ),
   )
   const unavailable = createMemo(() =>
     currentCommands()
       .filter(({ unavailable }) => unavailable.length)
-      .map(({ distro, unavailable }) =>
-        `${distro.name}: ${unavailable.join(", ")}`
-      )
+      .map(
+        ({ distro, unavailable }) =>
+          `${distro.name}: ${unavailable.join(", ")}`,
+      ),
   )
   const svg = createMemo(() =>
     commandTableSvg(
       resolvedCommands().flatMap(({ distro, command }) =>
-        command ? [{ distro: distro.name, command }] : []
+        command ? [{ distro: distro.name, command }] : [],
       ),
-    )
+    ),
   )
-  const svgUrl = createMemo(() =>
-    `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg())}`
+  const svgUrl = createMemo(
+    () => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg())}`,
   )
   const markdownTable = createMemo(() =>
     resolvedCommands().flatMap(({ distro, command }) =>
-      command ? [{ distro: distro.name, command }] : []
-    )
+      command ? [{ distro: distro.name, command }] : [],
+    ),
   )
   const [showSvgPreview, setShowSvgPreview] = createSignal(false)
   const [copyStatus, setCopyStatus] = createSignal<"idle" | "copied" | "error">(
@@ -107,11 +108,12 @@ const App = () => {
     const next = new Set(visible())
     if (shown) next.add(id)
     else next.delete(id)
-    const encoded = next.size === distroIds.length
-      ? null
-      : next.size
-      ? [...next].join(",")
-      : "-"
+    const encoded =
+      next.size === distroIds.length
+        ? null
+        : next.size
+          ? [...next].join(",")
+          : "-"
     setParams({ d: encoded }, { replace: true })
   }
 
@@ -140,9 +142,13 @@ const App = () => {
             placeholder="libdbus-1.so.3 or cmake ninja-build"
             value={query()}
             onInput={(event) =>
-              setParams({ q: event.currentTarget.value || null }, {
-                replace: true,
-              })}
+              setParams(
+                { q: event.currentTarget.value || null },
+                {
+                  replace: true,
+                },
+              )
+            }
           />
         </form>
       </section>
@@ -203,10 +209,7 @@ const App = () => {
               aria-label="copy markdown table"
               onClick={copyMarkdownTable}
             >
-              <svg
-                viewBox="0 0 256 256"
-                aria-hidden="true"
-              >
+              <svg viewBox="0 0 256 256" aria-hidden="true">
                 <rect
                   width="152"
                   height="152"
@@ -255,11 +258,7 @@ const App = () => {
 
       <footer>
         <Show when={catalog()}>
-          {(data) => (
-            <small>
-              Cache: {data().generatedAt.slice(0, 10)}
-            </small>
-          )}
+          {(data) => <small>Cache: {data().generatedAt.slice(0, 10)}</small>}
         </Show>
       </footer>
 
@@ -267,7 +266,9 @@ const App = () => {
         <form method="dialog">
           <header>
             <h2>Distributions</h2>
-            <button type="submit" aria-label="Close settings">×</button>
+            <button type="submit" aria-label="Close settings">
+              ×
+            </button>
           </header>
           <fieldset>
             <legend>Show commands for</legend>
@@ -281,7 +282,8 @@ const App = () => {
                       updateDistro({
                         id: distro.id,
                         shown: event.currentTarget.checked,
-                      })}
+                      })
+                    }
                   />
                   {distro.name}
                 </label>
