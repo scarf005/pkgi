@@ -1,7 +1,8 @@
-import { assertEquals } from "jsr:@std/assert@1"
+import { test } from "vite-plus/test"
+import { assertEquals } from "@std/assert"
 import { commandTableMarkdown } from "./export-markdown.ts"
 
-Deno.test("exports install commands as a Markdown table", () => {
+test("exports install commands as a Markdown table", () => {
   assertEquals(
     commandTableMarkdown([
       { distro: "Fedora", command: "sudo dnf install dbus-libs" },
@@ -10,7 +11,7 @@ Deno.test("exports install commands as a Markdown table", () => {
   )
 })
 
-Deno.test("escapes Markdown table cells", () => {
+test("escapes Markdown table cells", () => {
   assertEquals(
     commandTableMarkdown([{ distro: "A|B", command: "install\n<pkg>" }]),
     "| Distribution | Command |\n| --- | --- |\n| A\\|B | `install <pkg>` |",

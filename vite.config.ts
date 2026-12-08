@@ -1,5 +1,4 @@
-import { defineConfig } from "vite"
-import deno from "@deno/vite-plugin"
+import { defineConfig } from "vite-plus"
 import solid from "vite-plugin-solid"
 import wasm from "vite-plugin-wasm"
 
@@ -7,6 +6,16 @@ import wasm from "vite-plugin-wasm"
 export default defineConfig({
   base: "./",
   publicDir: "cache",
-  plugins: [deno(), solid(), wasm()],
-  worker: { format: "es", plugins: () => [deno(), solid(), wasm()] },
+  plugins: [solid(), wasm()],
+  worker: { format: "es", plugins: () => [solid(), wasm()] },
+  fmt: { semi: false, printWidth: 80 },
+  lint: {
+    ignorePatterns: ["dist/**", "cache/**"],
+    options: { typeAware: true, typeCheck: true },
+  },
+  test: {
+    environment: "node",
+    benchmark: { include: ["bench/**/*.ts"] },
+  },
+  staged: { "*": "vp check --no-error-on-unmatched-pattern" },
 })

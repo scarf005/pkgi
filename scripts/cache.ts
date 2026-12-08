@@ -1,3 +1,10 @@
+import { spawn } from "node:child_process"
+import { once } from "node:events"
+import { mkdir, rename, writeFile } from "node:fs/promises"
+import { Readable } from "node:stream"
+import type { ReadableStream as NodeReadableStream } from "node:stream/web"
+import { pipeline } from "node:stream/promises"
+import { text } from "node:stream/consumers"
 import {
   type CatalogDistro,
   type DistroId,
@@ -33,27 +40,24 @@ const decompressedStream = async ({
   args: string[]
 }) => {
   const response = await fetchResponse(url)
-  const child = new Deno.Command(program, {
-    args,
-    env: { LD_LIBRARY_PATH: "" },
-    stdin: "piped",
-    stdout: "piped",
-    stderr: "piped",
-  }).spawn()
+  const child = spawn(program, args, {
+    env: { ...process.env, LD_LIBRARY_PATH: "" },
+  })
   if (!response.body) throw new Error(`${url} has no body`)
-  const stderr = new Response(child.stderr).text()
+  const stderr = text(child.stderr)
   const complete = Promise.all([
-    response.body.pipeTo(child.stdin),
-    child.status,
+    pipeline(Readable.fromWeb(response.body as unknown as NodeReadableStream), child.stdin),
+    once(child, "close"),
   ])
-    .then(async ([, status]) => {
-      if (!status.success) {
+    .then(async ([, [code]]) => {
+      if (code !== 0) {
         throw new Error(
           `${program} could not decompress ${url}: ${await stderr}`,
         )
       }
     })
-  return { body: child.stdout, complete }
+  complete.catch(() => {})
+  return { body: Readable.toWeb(child.stdout) as unknown as ReadableStream<Uint8Array<ArrayBuffer>>, complete }
 }
 
 const decompressedText = async ({
@@ -413,12 +417,12 @@ const catalog = parseCatalog({
   }),
 })
 
-await Deno.mkdir("cache", { recursive: true })
-await Deno.writeTextFile(
+await mkdir("cache", { recursive: true })
+await writeFile(
   "cache/catalog.json.tmp",
   `${JSON.stringify(catalog)}\n`,
 )
-await Deno.rename("cache/catalog.json.tmp", "cache/catalog.json")
+await rename("cache/catalog.json.tmp", "cache/catalog.json")
 console.log(
   `cached ${
     catalog.distros.reduce(

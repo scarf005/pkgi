@@ -1,7 +1,8 @@
+import { readFile } from "node:fs/promises"
 import { parseCatalog } from "../src/catalog.ts"
 
 const catalog = parseCatalog(
-  JSON.parse(await Deno.readTextFile("cache/catalog.json")),
+  JSON.parse(await readFile("cache/catalog.json", "utf8")),
 )
 const age = Date.now() - Date.parse(catalog.generatedAt)
 if (age > 48 * 60 * 60 * 1000) throw new Error("catalog is older than 48 hours")
