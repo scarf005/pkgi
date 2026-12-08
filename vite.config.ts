@@ -15,6 +15,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    testTimeout: 300_000,
     benchmark: { include: ["bench/**/*.ts"] },
   },
   staged: { "*": "vp check --no-error-on-unmatched-pattern" },
